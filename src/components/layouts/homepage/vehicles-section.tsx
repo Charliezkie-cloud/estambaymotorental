@@ -176,6 +176,11 @@ export const VehiclesSection = ({
                       <p className="text-[#94A3B8] text-sm font-medium">
                         Color: <span className="text-white">{e.vehicle_colors?.name ?? "Standard"}</span>
                       </p>
+                      {e.plate_number && (
+                        <p className="text-[#94A3B8] text-sm font-medium">
+                          Plate number: <span className="text-white">{e.plate_number}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 gap-2 py-3 px-3 rounded-lg bg-[#010F1F]/60 border border-[#A88C6F]/15">
