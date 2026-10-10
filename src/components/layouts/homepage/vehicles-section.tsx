@@ -22,8 +22,13 @@ export const VehiclesSection = ({
   onBookVehicle,
 }: VehiclesSectionProps) => {
   const [selectedFilter, setSelectedFilter] = useState<VehicleFilter>("all");
+  const [selectedModel, setSelectedModel] = useState<string>("all");
+
+  const getModelName = (model: string) => model.trim().split(/\s+/)[0].toUpperCase();
+  const modelNames = Array.from(new Set(vehicles.map((v) => getModelName(v.model))));
 
   const filteredVehicles = vehicles.filter((v) => {
+    if (selectedModel !== "all" && getModelName(v.model) !== selectedModel) return false;
     if (selectedFilter === "available") return v.status === 1;
     if (selectedFilter === "maintenance") return v.status === 2;
     if (selectedFilter === "retired") return v.status === 3;
@@ -72,6 +77,28 @@ export const VehiclesSection = ({
               Retired ({vehicles.filter((v) => v.status === 3).length})
             </Button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant={selectedModel === "all" ? "default" : "outline"}
+            className={selectedModel !== "all" ? "border-[#A88C6F]/30 text-[#94A3B8] hover:text-white" : ""}
+            onClick={() => setSelectedModel("all")}
+          >
+            All Models
+          </Button>
+          {modelNames.map((name) => (
+            <Button
+              key={`vehicle-model-filter-${name}`}
+              size="sm"
+              variant={selectedModel === name ? "default" : "outline"}
+              className={selectedModel !== name ? "border-[#A88C6F]/30 text-[#94A3B8] hover:text-white" : ""}
+              onClick={() => setSelectedModel(name)}
+            >
+              {name} ({vehicles.filter((v) => getModelName(v.model) === name).length})
+            </Button>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
