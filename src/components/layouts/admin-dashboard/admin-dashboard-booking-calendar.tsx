@@ -327,8 +327,7 @@ export default function AdminDashboardBookingCalendar() {
                         <Field label="Delivery Address" className="wrap-break-word">{selectedBooking.details.address_for_delivery}</Field>
                         <Field label="Delivery Fee">{formatCurrency(selectedBooking.details.delivery_fee)}</Field>
 
-                        {/* TODO: this shows delivery_fee, confirm if there is a separate pickup fee field */}
-                        <Field label="Pickup Fee">{formatCurrency(selectedBooking.details.delivery_fee)}</Field>
+                        <Field label="Pickup Fee">{formatCurrency(selectedBooking.details.pickup_fee)}</Field>
                       </CardContent>
                     </Card>
                   )}
