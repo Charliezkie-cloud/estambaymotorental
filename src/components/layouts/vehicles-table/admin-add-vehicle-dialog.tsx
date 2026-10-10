@@ -58,6 +58,7 @@ export default function AdminAddVehicleDialog({ vehicleColors, onRowAdd }: Props
   // Form states
   const [status, setStatus] = useState<number | null>(1);
   const [model, setModel] = useState<string | undefined>(undefined);
+  const [plateNumber, setPlateNumber] = useState<string | undefined>(undefined);
   const [color, setColor] = useState<number | null>(null);
   const [yearModel, setYearModel] = useState<number | undefined>(undefined);
   const [dailyPrice, setDailyPrice] = useState<number | undefined>(undefined);
@@ -86,6 +87,7 @@ export default function AdminAddVehicleDialog({ vehicleColors, onRowAdd }: Props
       const imageFile = modelImage[0].file;
       const data = await createVehicle({
         model: model ?? "",
+        plate_number: plateNumber ?? "",
         color: color ?? -1,
         year_model: yearModel ?? new Date().getFullYear(),
         daily_price: dailyPrice ?? 0.00,
@@ -122,6 +124,7 @@ export default function AdminAddVehicleDialog({ vehicleColors, onRowAdd }: Props
       // Reset form when opening
       setStatus(1);
       setModel(undefined);
+      setPlateNumber(undefined);
       setColor(null);
       setYearModel(undefined);
       setDailyPrice(undefined);
@@ -191,6 +194,23 @@ export default function AdminAddVehicleDialog({ vehicleColors, onRowAdd }: Props
                       required
                     />
                     <FieldDescription>Release or manufacturing year.</FieldDescription>
+                  </Field>
+                </div>
+
+                <div>
+                  <Field>
+                    <FieldLabel htmlFor="add-plate-number">Plate Number {REQUIRED}</FieldLabel>
+                    <Input
+                      id="add-plate-number"
+                      type="text"
+                      name="plate_number"
+                      autoComplete="off"
+                      placeholder="e.g. ABCD123"
+                      value={plateNumber ?? ""}
+                      onChange={(e) => setPlateNumber(e.target.value)}
+                      required
+                    />
+                    <FieldDescription>Plate number of the vehicle.</FieldDescription>
                   </Field>
                 </div>
 

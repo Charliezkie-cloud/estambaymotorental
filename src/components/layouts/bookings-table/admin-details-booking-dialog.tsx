@@ -28,9 +28,9 @@ interface DetailFieldProps {
 
 function DetailField({ label, children }: DetailFieldProps) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 min-w-0">
       <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">{label}</p>
-      <div className="text-sm font-medium">{children}</div>
+      <div className="text-sm font-medium wrap-break-word">{children}</div>
     </div>
   );
 }
@@ -101,7 +101,7 @@ export default function AdminDetailsBookingDialog({ row, onClose }: Props) {
                 <Separator />
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+              <div className="grid grid-cols-2 gap-5">
                 <DetailField label="Booking ID">
                   {row ? (
                     <span className="font-mono">#{row.id}</span>
@@ -117,7 +117,9 @@ export default function AdminDetailsBookingDialog({ row, onClose }: Props) {
                     <Skeleton className="h-5 w-32" />
                   )}
                 </DetailField>
+              </div>
 
+              <div className="grid grid-cols-2 gap-5">
                 <DetailField label="Booking Status">
                   {!row && <Skeleton className="h-5 w-24" />}
                   {row?.booking_status === 1 && <Badge>Completed</Badge>}
@@ -142,7 +144,7 @@ export default function AdminDetailsBookingDialog({ row, onClose }: Props) {
                 <Separator />
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 gap-5">
                 <DetailField label="Vehicle">
                   {row ? (
                     <span>
@@ -165,7 +167,7 @@ export default function AdminDetailsBookingDialog({ row, onClose }: Props) {
                 </DetailField>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+              <div className="grid grid-cols-2 gap-5">
                 <DetailField label="Rental Date">
                   {row ? <span>{formattedRentalDate}</span> : <Skeleton className="h-5 w-24" />}
                 </DetailField>
@@ -173,7 +175,9 @@ export default function AdminDetailsBookingDialog({ row, onClose }: Props) {
                 <DetailField label="Rental Time">
                   {row ? <span>{formattedRentalTime}</span> : <Skeleton className="h-5 w-20" />}
                 </DetailField>
+              </div>
 
+              <div className="grid grid-cols-2 gap-5">
                 <DetailField label="Return Date">
                   {row ? <span>{formattedReturnDate}</span> : <Skeleton className="h-5 w-24" />}
                 </DetailField>

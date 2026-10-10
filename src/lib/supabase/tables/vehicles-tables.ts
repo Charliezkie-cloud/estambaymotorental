@@ -6,6 +6,7 @@ import { VehicleRow } from "@/types/models.types";
 // Types
 type CreateVehicleParameters = {
   model: string;
+  plate_number: string;
   year_model: number;
   daily_price: number;
   half_day_price: number;
@@ -18,6 +19,7 @@ type CreateVehicleParameters = {
 type UpdateVehicleParameters = {
   id: number;
   model: string;
+  plate_number: string;
   year_model: number;
   daily_price: number;
   half_day_price: number;
@@ -59,13 +61,14 @@ export async function getAllVehicles(limit?: number): Promise<VehicleRow[] | nul
   }
 }
 
-export async function createVehicle({ model, year_model, daily_price, half_day_price, hourly_price, color, status, image }: CreateVehicleParameters): Promise<VehicleRow | null> {
+export async function createVehicle({ model, plate_number, year_model, daily_price, half_day_price, hourly_price, color, status, image }: CreateVehicleParameters): Promise<VehicleRow | null> {
   try {
     const newFilename = await uploadToBucket("vehicles", image);
     const { data } = await supabaseClient
       .from("vehicles")
       .insert({
         model,
+        plate_number,
         year_model,
         daily_price,
         half_day_price,
@@ -86,7 +89,7 @@ export async function createVehicle({ model, year_model, daily_price, half_day_p
   }
 }
 
-export async function updateVehicle({ id, model, year_model, daily_price, half_day_price, hourly_price, color, status, oldImage, newImage }: UpdateVehicleParameters): Promise<VehicleRow | null>{
+export async function updateVehicle({ id, model, plate_number, year_model, daily_price, half_day_price, hourly_price, color, status, oldImage, newImage }: UpdateVehicleParameters): Promise<VehicleRow | null>{
   try {
     let newFilename: string | null = null;
 
@@ -99,6 +102,7 @@ export async function updateVehicle({ id, model, year_model, daily_price, half_d
       .from("vehicles")
       .update({
         model,
+        plate_number,
         year_model,
         daily_price,
         half_day_price,

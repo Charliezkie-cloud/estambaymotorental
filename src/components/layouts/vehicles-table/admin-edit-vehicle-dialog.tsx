@@ -56,6 +56,7 @@ export default function AdminEditVehicleDialog({ vehicleColors, row, onRowUpdate
   // Form states
   const [status, setStatus] = useState<number | null>(1);
   const [model, setModel] = useState<string | undefined>(undefined);
+  const [plateNumber, setPlateNumber] = useState<string | undefined>(undefined);
   const [color, setColor] = useState<number | null>(null);
   const [yearModel, setYearModel] = useState<number | undefined>(undefined);
   const [dailyPrice, setDailyPrice] = useState<number | undefined>(undefined);
@@ -81,6 +82,7 @@ export default function AdminEditVehicleDialog({ vehicleColors, row, onRowUpdate
       const data = await updateVehicle({
         id: row.id,
         model: model ?? "",
+        plate_number: plateNumber ?? "",
         color: color ?? -1,
         year_model: yearModel ?? new Date().getFullYear(),
         daily_price: dailyPrice ?? 0.00,
@@ -121,6 +123,7 @@ export default function AdminEditVehicleDialog({ vehicleColors, row, onRowUpdate
     // Defer to avoid synchronous setState-in-effect
     const timer = setTimeout(() => {
       setModel(row.model);
+      setPlateNumber(row.plate_number ?? "");
       setColor(row.color);
       setStatus(row.status);
       setYearModel(row.year_model);
@@ -184,6 +187,23 @@ export default function AdminEditVehicleDialog({ vehicleColors, row, onRowUpdate
                       required
                     />
                     <FieldDescription>Release or manufacturing year.</FieldDescription>
+                  </Field>
+                </div>
+
+                <div>
+                  <Field>
+                    <FieldLabel htmlFor="edit-plate-number">Plate Number {REQUIRED}</FieldLabel>
+                    <Input
+                      id="edit-plate-number"
+                      type="text"
+                      name="plate_number"
+                      autoComplete="off"
+                      placeholder="e.g. ABCD123"
+                      value={plateNumber ?? ""}
+                      onChange={(e) => setPlateNumber(e.target.value)}
+                      required
+                    />
+                    <FieldDescription>Plate number of the vehicle.</FieldDescription>
                   </Field>
                 </div>
 

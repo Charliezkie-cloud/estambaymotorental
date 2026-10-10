@@ -24,6 +24,9 @@ import AdminDashboardCards from "@/components/layouts/admin-dashboard/admin-dash
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import AdminDashboardBookingCalendar from "@/components/layouts/admin-dashboard/admin-dashboard-booking-calendar";
+
+import "yet-another-react-lightbox/styles.css";
 
 export default function AdminDashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -99,6 +102,14 @@ export default function AdminDashboardPage() {
           <AdminDashboardCards />
         </section>
 
+        <section className="space-y-4 mx-4 md:mx-6 mb-8" key={`dashboard-booking-calendar-${refreshKey}`}>
+          <div className="flex items-center gap-2">
+            <LayoutDashboard className="w-5 h-5 text-primary" />
+            <h2 className="font-heading text-lg md:text-xl font-bold">Bookings Calendar</h2>
+          </div>
+          <AdminDashboardBookingCalendar />
+        </section>
+
         {/* Charts & Analytics Section */}
         <section className="space-y-4 mx-4 md:mx-6 mb-8" key={`dashboard-charts-${refreshKey}`}>
           <div className="flex items-center gap-2">
@@ -168,4 +179,4 @@ export default function AdminDashboardPage() {
       </main>
     </>
   );
-}
+}

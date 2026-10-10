@@ -286,6 +286,7 @@ export default function AdminVehiclesTable({ vehicleColors }: Props) {
                 </button>
               </TableHead>
               <TableHead className="text-xs font-medium uppercase tracking-wide">Color</TableHead>
+              <TableHead className="text-xs font-medium uppercase tracking-wide">Plate Number</TableHead>
               <TableHead className="text-xs font-medium uppercase tracking-wide">Status</TableHead>
               <TableHead className="text-end text-xs font-medium uppercase tracking-wide">Actions</TableHead>
             </TableRow>
@@ -344,6 +345,9 @@ export default function AdminVehiclesTable({ vehicleColors }: Props) {
                     <TableCell className="text-sm text-muted-foreground">{formattedCreatedAt}</TableCell>
                     <TableCell className="font-medium">{item.model}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{item.vehicle_colors?.name ?? "—"}</TableCell>
+                    <TableCell className={`font-medium ${!item.plate_number && "text-destructive"}`}>
+                      {item.plate_number ?? (<Button variant="link" onClick={(() => setUpdateRow(item))}>Click here to set.</Button>)}
+                    </TableCell>
                     <TableCell>
                       {item.status === 1 && <Badge>Available</Badge>}
                       {item.status === 2 && <Badge variant="destructive">Under Maintenance</Badge>}
