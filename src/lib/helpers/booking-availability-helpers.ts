@@ -1,5 +1,5 @@
 import { BookingRow } from "@/types/models.types";
-import { format } from "date-fns";
+import { addDays, format, startOfDay } from "date-fns";
 
 /**
  * Parses a date string or Date object combined with a time string (e.g. "09:00" or "14:30:00").
@@ -61,6 +61,36 @@ export function isDateBookedForVehicle(date: Date, activeVehicleBookings: Bookin
     return bStart < dayEnd && bEnd > dayStart;
   });
 }
+
+type BookingDateRange = {
+  booking: BookingRow;
+  start: Date;
+  end: Date;
+};
+
+/**
+ * Returns every booking whose rental-to-return interval overlaps the given calendar day.
+ * All booking statuses are included; callers can filter further if needed.
+ * Results are ordered by rental start time, then booking id.
+ */
+export const getBookingsOverlappingDay = (bookings: BookingRow[], day: Date): BookingRow[] => {
+  const dayStart = startOfDay(day);
+  const dayEnd = addDays(dayStart, 1);
+
+  return bookings
+    .map((booking): BookingDateRange | null => {
+      const start = parseBookingDateTime(booking.rental_date, booking.time_of_rental);
+      const end = parseBookingDateTime(booking.return_date, booking.time_of_return);
+
+      if (!start || !end) return null;
+
+      return { booking, start, end };
+    })
+    .filter((entry): entry is BookingDateRange => entry !== null)
+    .filter((entry) => entry.start < dayEnd && entry.end > dayStart)
+    .sort((a, b) => a.start.getTime() - b.start.getTime() || a.booking.id - b.booking.id)
+    .map((entry) => entry.booking);
+};
 
 export type ConflictCheckResult = {
   hasConflict: boolean;

@@ -3,8 +3,9 @@ import React, { useEffect, useState } from "react";
 import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { getAllBookings } from "@/lib/supabase/tables/bookings-table";
+import { getBookingsOverlappingDay } from "@/lib/helpers/booking-availability-helpers";
 import { BookingRow } from "@/types/models.types";
-import { endOfDay, startOfDay } from "date-fns";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Lightbox from "yet-another-react-lightbox";
@@ -113,20 +114,24 @@ export default function AdminDashboardBookingCalendar() {
   const [range, setRange] = useState<DateRange | undefined>(undefined);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [bookingsCalendar, setBookingCalendar] = useState<BookingCalendar[]>([]);
-  const [selectedBooking, setSelectedBooking] = useState<BookingCalendar | undefined>(undefined);
+  const [selectedDayBookings, setSelectedDayBookings] = useState<BookingRow[]>([]);
+  const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
   const [imagePreview, setImagePreview] = useState<string | undefined>(undefined);
 
+  const selectedBooking = selectedDayBookings.find(
+    (booking) => booking.id === selectedBookingId
+  );
+
   // Events
-  function handleSelectDayClick(day: Date) {
-    setSelectedBooking(
-      bookingsCalendar.find(
-        item => day >= startOfDay(item.from) && day <= endOfDay(item.to)
-      )
-    );
+  function handleSelectDayClick(day: Date): void {
+    const dayBookings = getBookingsOverlappingDay(bookings, day);
+
+    setSelectedDayBookings(dayBookings);
+    setSelectedBookingId(dayBookings[0]?.id ?? null);
   }
 
   // Helpers
-  function formatDate(date: string) {
+  function formatDate(date: string): string {
     const parsed = new Date(date);
 
     return parsed.toLocaleString("en-PH", { dateStyle: "long" });
@@ -140,14 +145,14 @@ export default function AdminDashboardBookingCalendar() {
     return minuteStr === "00" ? `${hour} ${period}` : `${hour}:${minuteStr} ${period}`;
   }
 
-  function formatCurrency(amount: number) {
+  function formatCurrency(amount: number): string {
     return amount.toLocaleString("en-PH", {
       style: "currency",
       currency: "PHP"
     });
   }
 
-  function renderStatusBadge(map: Record<number, StatusBadge>, status: number) {
+  function renderStatusBadge(map: Record<number, StatusBadge>, status: number): React.ReactElement {
     const badge = map[status];
 
     if (!badge)
@@ -228,126 +233,178 @@ export default function AdminDashboardBookingCalendar() {
         </Card>
 
         <div className="relative w-full h-187.5 md:h-auto">
-          {!selectedBooking && (
-            <Card className="h-full md:absolute md:inset-0">
-              <CardHeader>
-                <CardTitle className="uppercase tracking-wider">Booking Details</CardTitle>
-              </CardHeader>
-
-              <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-                <div className="rounded-full bg-muted p-4">
-                  <CalendarDaysIcon className="size-8 text-muted-foreground" />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-medium">Select a booking first</p>
+          <div className="flex h-full min-h-0 flex-col gap-4 md:absolute md:inset-0">
+            {selectedDayBookings.length > 1 && (
+              <Card className="shrink-0">
+                <CardHeader>
+                  <CardTitle className="uppercase tracking-wider">Bookings on this date</CardTitle>
                   <p className="text-sm text-muted-foreground">
-                    Click a booked date on the calendar to see its details here.
+                    {selectedDayBookings.length} bookings overlap this date. Select one to view its details.
                   </p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-          {selectedBooking && (
-            <Card className="h-full md:absolute md:inset-0 overflow-x-hidden overflow-y-auto">
-              <CardHeader>
-                <CardTitle className="uppercase tracking-wider wrap-break-word">{selectedBooking.details.full_name} Booking Details</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {formatDate(selectedBooking.details.rental_date)} – {formatDate(selectedBooking.details.return_date)}
-                </p>
-              </CardHeader>
+                </CardHeader>
+                <CardContent>
+                  <ul className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    {selectedDayBookings.map((booking) => {
+                      const isSelected = booking.id === selectedBookingId;
 
-              <CardContent className="space-y-8">
-                <Section icon={InfoIcon} title="Booking Info">
-                  <Field label="Booking id">#{selectedBooking.details.id}</Field>
-                  <Field label="Booked At">{formatDate(selectedBooking.details.created_at)}</Field>
+                      return (
+                        <li key={booking.id}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBookingId(booking.id)}
+                            aria-pressed={isSelected}
+                            className={cn(
+                              "w-full space-y-1 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              isSelected
+                                ? "border-primary bg-muted"
+                                : "border-border hover:bg-muted/50"
+                            )}
+                          >
+                            <span className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-medium">{booking.full_name}</span>
+                              {renderStatusBadge(BOOKING_STATUS_BADGES, booking.booking_status)}
+                            </span>
+                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                              <span>#{booking.id}</span>
+                              <span>{booking.vehicles?.model ?? "—"}</span>
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {formatDate(booking.rental_date)} at {formatTime(booking.time_of_rental)}
+                              {" – "}
+                              {formatDate(booking.return_date)} at {formatTime(booking.time_of_return)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
 
-                  <Field label="Payment Status">
-                    {renderStatusBadge(PAYMENT_STATUS_BADGES, selectedBooking.details.payment_status)}
-                  </Field>
-                  <Field label="Booking Status">
-                    {renderStatusBadge(BOOKING_STATUS_BADGES, selectedBooking.details.booking_status)}
-                  </Field>
-                </Section>
+            <div className="relative min-h-0 flex-1">
+              {!selectedBooking && (
+                <Card className="h-full md:absolute md:inset-0">
+                  <CardHeader>
+                    <CardTitle className="uppercase tracking-wider">Booking Details</CardTitle>
+                  </CardHeader>
 
-                <Section icon={CarIcon} title="Rental Details">
-                  <Field label="Vehicle">
-                  <span className="flex items-center gap-1">
-                    {selectedBooking.details.vehicles?.model}{" "}
-                    <span className="text-muted-foreground font-normal">({selectedBooking.details.vehicles?.vehicle_colors?.name})</span>
-                  </span>
-                  </Field>
-                  <Field label="Number of Days">{selectedBooking.details.number_of_days_rent}</Field>
-
-                  <Field label="Rental Date">{formatDate(selectedBooking.details.rental_date)}</Field>
-                  <Field label="Rental Time">{formatTime(selectedBooking.details.time_of_rental)}</Field>
-
-                  <Field label="Return Date">{formatDate(selectedBooking.details.return_date)}</Field>
-                  <Field label="Return Time">{formatTime(selectedBooking.details.time_of_return)}</Field>
-                </Section>
-
-                <Section icon={UserIcon} title="Customer Details">
-                  <Field label="Full Name">{selectedBooking.details.full_name}</Field>
-                  <Field label="Phone Number">{selectedBooking.details.phone_number}</Field>
-
-                  <Field label="Facebook Account" className="wrap-break-word">{selectedBooking.details.facebook_account}</Field>
-                  <Field label="Payment Method">{selectedBooking.details.payment_methods?.name ?? ""}</Field>
-                </Section>
-
-                <Section icon={FileTextIcon} title="Documents">
-                  <DocumentPreview
-                    label="Driver's License"
-                    src={selectedBooking.details.drivers_license_image_url}
-                    alt={`${selectedBooking.details.full_name}'s driver's license`}
-                    onPreview={setImagePreview}
-                  />
-                  <DocumentPreview
-                    label="Valid ID"
-                    src={selectedBooking.details.valid_id_image_url}
-                    alt={`${selectedBooking.details.full_name}'s valid id`}
-                    onPreview={setImagePreview}
-                  />
-                  <DocumentPreview
-                    label="Payment Receipt"
-                    src={selectedBooking.details.receipt_image_url}
-                    alt={`${selectedBooking.details.full_name}'s payment receipt`}
-                    onPreview={setImagePreview}
-                  />
-                </Section>
-
-                <Section icon={TruckIcon} title="Delivery Details">
-                  <Field label="Is Delivery?">
-                    <Badge variant={selectedBooking.details.is_delivery === 1 ? "default" : "outline"}>
-                      {selectedBooking.details.is_delivery === 1 ? "Yes" : "No"}
-                    </Badge>
-                  </Field>
-
-                  {selectedBooking.details.is_delivery === 1 && (
-                    <Card className="bg-muted/40 shadow-none sm:col-span-2">
-                      <CardContent className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
-                        <Field label="Delivery Address" className="wrap-break-word">{selectedBooking.details.address_for_delivery}</Field>
-                        <Field label="Delivery Fee">{formatCurrency(selectedBooking.details.delivery_fee)}</Field>
-
-                        <Field label="Pickup Fee">{formatCurrency(selectedBooking.details.pickup_fee)}</Field>
-                      </CardContent>
-                    </Card>
-                  )}
-                </Section>
-
-                <Section icon={ReceiptIcon} title="Amount">
-                  <Card className="bg-muted/40 shadow-none sm:col-span-2">
-                    <CardContent className="space-y-1">
-                      <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Amount</p>
-                      <p className="text-2xl font-semibold tabular-nums">{formatCurrency(selectedBooking.details.amount)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Based on {selectedBooking.details.number_of_days_rent ?? "—"} day(s) of rental
-                        {selectedBooking.details.is_delivery === 1 ? " plus delivery fees" : ""}.
+                  <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                    <div className="rounded-full bg-muted p-4">
+                      <CalendarDaysIcon className="size-8 text-muted-foreground" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-medium">Select a booking first</p>
+                      <p className="text-sm text-muted-foreground">
+                        Click a booked date on the calendar to see its details here.
                       </p>
-                    </CardContent>
-                  </Card>
-                </Section>
-              </CardContent>
-            </Card>
-          )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              {selectedBooking && (
+                <Card className="h-full md:absolute md:inset-0 overflow-x-hidden overflow-y-auto">
+                  <CardHeader>
+                    <CardTitle className="uppercase tracking-wider wrap-break-word">{selectedBooking.full_name} Booking Details</CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      {formatDate(selectedBooking.rental_date)} – {formatDate(selectedBooking.return_date)}
+                    </p>
+                  </CardHeader>
+
+                  <CardContent className="space-y-8">
+                    <Section icon={InfoIcon} title="Booking Info">
+                      <Field label="Booking id">#{selectedBooking.id}</Field>
+                      <Field label="Booked At">{formatDate(selectedBooking.created_at)}</Field>
+
+                      <Field label="Payment Status">
+                        {renderStatusBadge(PAYMENT_STATUS_BADGES, selectedBooking.payment_status)}
+                      </Field>
+                      <Field label="Booking Status">
+                        {renderStatusBadge(BOOKING_STATUS_BADGES, selectedBooking.booking_status)}
+                      </Field>
+                    </Section>
+
+                    <Section icon={CarIcon} title="Rental Details">
+                      <Field label="Vehicle">
+                      <span className="flex items-center gap-1">
+                        {selectedBooking.vehicles?.model}{" "}
+                        <span className="text-muted-foreground font-normal">({selectedBooking.vehicles?.vehicle_colors?.name})</span>
+                      </span>
+                      </Field>
+                      <Field label="Number of Days">{selectedBooking.number_of_days_rent}</Field>
+
+                      <Field label="Rental Date">{formatDate(selectedBooking.rental_date)}</Field>
+                      <Field label="Rental Time">{formatTime(selectedBooking.time_of_rental)}</Field>
+
+                      <Field label="Return Date">{formatDate(selectedBooking.return_date)}</Field>
+                      <Field label="Return Time">{formatTime(selectedBooking.time_of_return)}</Field>
+                    </Section>
+
+                    <Section icon={UserIcon} title="Customer Details">
+                      <Field label="Full Name">{selectedBooking.full_name}</Field>
+                      <Field label="Phone Number">{selectedBooking.phone_number}</Field>
+
+                      <Field label="Facebook Account" className="wrap-break-word">{selectedBooking.facebook_account}</Field>
+                      <Field label="Payment Method">{selectedBooking.payment_methods?.name ?? ""}</Field>
+                    </Section>
+
+                    <Section icon={FileTextIcon} title="Documents">
+                      <DocumentPreview
+                        label="Driver's License"
+                        src={selectedBooking.drivers_license_image_url}
+                        alt={`${selectedBooking.full_name}'s driver's license`}
+                        onPreview={setImagePreview}
+                      />
+                      <DocumentPreview
+                        label="Valid ID"
+                        src={selectedBooking.valid_id_image_url}
+                        alt={`${selectedBooking.full_name}'s valid id`}
+                        onPreview={setImagePreview}
+                      />
+                      <DocumentPreview
+                        label="Payment Receipt"
+                        src={selectedBooking.receipt_image_url}
+                        alt={`${selectedBooking.full_name}'s payment receipt`}
+                        onPreview={setImagePreview}
+                      />
+                    </Section>
+
+                    <Section icon={TruckIcon} title="Delivery Details">
+                      <Field label="Is Delivery?">
+                        <Badge variant={selectedBooking.is_delivery === 1 ? "default" : "outline"}>
+                          {selectedBooking.is_delivery === 1 ? "Yes" : "No"}
+                        </Badge>
+                      </Field>
+
+                      {selectedBooking.is_delivery === 1 && (
+                        <Card className="bg-muted/40 shadow-none sm:col-span-2">
+                          <CardContent className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
+                            <Field label="Delivery Address" className="wrap-break-word">{selectedBooking.address_for_delivery}</Field>
+                            <Field label="Delivery Fee">{formatCurrency(selectedBooking.delivery_fee)}</Field>
+
+                            <Field label="Pickup Fee">{formatCurrency(selectedBooking.pickup_fee)}</Field>
+                          </CardContent>
+                        </Card>
+                      )}
+                    </Section>
+
+                    <Section icon={ReceiptIcon} title="Amount">
+                      <Card className="bg-muted/40 shadow-none sm:col-span-2">
+                        <CardContent className="space-y-1">
+                          <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Amount</p>
+                          <p className="text-2xl font-semibold tabular-nums">{formatCurrency(selectedBooking.amount)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Based on {selectedBooking.number_of_days_rent ?? "—"} day(s) of rental
+                            {selectedBooking.is_delivery === 1 ? " plus delivery fees" : ""}.
+                          </p>
+                        </CardContent>
+                      </Card>
+                    </Section>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </>
